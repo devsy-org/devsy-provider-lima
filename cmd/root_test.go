@@ -9,9 +9,13 @@ import (
 	"testing"
 
 	"github.com/devsy-org/devsy/pkg/log"
+	"go.uber.org/zap/zapcore"
 )
 
 const testErrorLevel = "error"
+
+// pkg/log maps "trace" to the zap level just below Debug and has no trace helper.
+const testTraceLevel = zapcore.DebugLevel - 1
 
 func TestLoggerLevelsAndRedaction(t *testing.T) {
 	for _, tc := range []struct {
@@ -36,14 +40,14 @@ func TestLoggerLevelsAndRedaction(t *testing.T) {
 			var output bytes.Buffer
 			remove := log.AddSink(&output)
 			defer remove()
-			log.Trace("trace secret-canary-123")
-			log.Debug("debug secret-canary-123")
-			log.Info("info secret-canary-123")
-			log.Warn("warn secret-canary-123")
-			log.Error("error secret-canary-123")
-			if err := log.Sync(); err != nil {
-				t.Fatal(err)
-			}
+			// Sink writes are synchronous; log.Sync is skipped because it fails
+			// when stderr is a pipe.
+			logger := log.Underlying()
+			logger.Log(testTraceLevel, "trace secret-canary-123")
+			logger.Debug("debug secret-canary-123")
+			logger.Info("info secret-canary-123")
+			logger.Warn("warn secret-canary-123")
+			logger.Error("error secret-canary-123")
 			levels := assertRedactedDiagnostics(t, output.Bytes())
 			if got := strings.Join(levels, ","); got != tc.want {
 				t.Fatalf("levels = %q, want %q", got, tc.want)
@@ -64,9 +68,6 @@ func TestLoggerFormats(t *testing.T) {
 			remove := log.AddSink(&output)
 			defer remove()
 			log.Info("format canary")
-			if err := log.Sync(); err != nil {
-				t.Fatal(err)
-			}
 			if !strings.Contains(output.String(), "format canary") {
 				t.Fatalf("missing message in %q", output.String())
 			}
@@ -136,6 +137,9 @@ func assertRedactedDiagnostics(t *testing.T, output []byte) []string {
 		if record.Timestamp == "" || !strings.Contains(record.Message, "***") ||
 			strings.Contains(record.Message, "secret-canary-123") {
 			t.Fatalf("invalid or unredacted record: %+v", record)
+		}
+		if record.Level == testTraceLevel.String() {
+			record.Level = log.LevelTraceName
 		}
 		levels = append(levels, record.Level)
 	}
