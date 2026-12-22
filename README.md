@@ -1,5 +1,7 @@
 # Lima Provider for Devsy
 
+> Development has moved to [devsy-org/providers](https://github.com/devsy-org/providers/tree/main/lima). This repository only hosts releases. Open issues and pull requests there.
+
 Runs Devsy workspaces inside [Lima](https://lima-vm.io) virtual machines. Each
 workspace gets a dedicated Lima VM; the devcontainer is deployed by Devsy's
 Docker driver inside that VM, so the VM is the isolation boundary and existing
