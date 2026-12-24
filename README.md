@@ -103,12 +103,7 @@ without extra configuration.
 
 ## Development
 
-```sh
-task build:cli            # cross-compile binaries into ./dist
-task build:provider:dev   # generate ./dist/provider.yaml pointing at ./dist
-task test
-task lint
-```
+See [devsy-org/providers](https://github.com/devsy-org/providers/tree/main/lima).
 
 ## License
 
